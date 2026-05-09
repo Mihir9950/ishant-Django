@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuel Route Planner</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17212b;
+      --muted: #607080;
+      --line: #d8e1e8;
+      --paper: #f6f3ee;
+      --panel: #ffffff;
+      --accent: #0f766e;
+      --accent-dark: #0b5f59;
+      --blue: #2667a7;
+      --amber: #bb6b00;
+      --shadow: 0 16px 35px rgba(23, 33, 43, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(246, 243, 238, 0.92), rgba(246, 243, 238, 0.96)),
+        url("data:image/svg+xml,%3Csvg width='1200' height='800' viewBox='0 0 1200 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M-30 590C190 520 282 627 452 562c166-63 218-240 405-250 142-7 235 88 382 35' fill='none' stroke='%2397b6c5' stroke-width='34' stroke-linecap='round' opacity='.38'/%3E%3Cpath d='M-24 255C165 177 311 269 480 196c162-70 274-46 430 31 122 60 210 46 330-36' fill='none' stroke='%23d4a84e' stroke-width='18' stroke-linecap='round' opacity='.32'/%3E%3Ccircle cx='178' cy='541' r='12' fill='%230f766e' opacity='.62'/%3E%3Ccircle cx='755' cy='315' r='14' fill='%230f766e' opacity='.62'/%3E%3Ccircle cx='1000' cy='360' r='11' fill='%23bb6b00' opacity='.62'/%3E%3C/svg%3E");
+      background-size: cover;
+      background-attachment: fixed;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mark {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border-radius: 8px;
+      color: white;
+      background: var(--accent);
+      box-shadow: var(--shadow);
+      flex: 0 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 52px);
+      line-height: 1.02;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 680px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.74);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #21a67a;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel,
+    .map-panel {
+      border: 1px solid rgba(216, 225, 232, 0.92);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      padding: 18px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #33414e;
+    }
+
+    input {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: white;
+      color: var(--ink);
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 44px;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .primary,
+    .icon-button,
+    .example {
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .primary {
+      min-height: 46px;
+      padding: 0 16px;
+      color: white;
+      background: var(--accent);
+      font-weight: 800;
+    }
+
+    .primary:hover,
+    .icon-button:hover {
+      background: var(--accent-dark);
+    }
+
+    .primary:disabled {
+      cursor: wait;
+      opacity: 0.72;
+    }
+
+    .icon-button {
+      display: grid;
+      place-items: center;
+      min-height: 46px;
+      color: white;
+      background: #265d73;
+    }
+
+    .examples {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .example {
+      min-height: 42px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      background: #f8fafb;
+      color: #314354;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .example:hover {
+      border-color: #a7bbc8;
+      background: #edf5f4;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      min-height: 92px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfd;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .map-panel {
+      overflow: hidden;
+    }
+
+    .map-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .map-title {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .map-link {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .map-wrap {
+      position: relative;
+      min-height: 380px;
+      background:
+        linear-gradient(90deg, rgba(38, 103, 167, 0.06) 1px, transparent 1px),
+        linear-gradient(rgba(38, 103, 167, 0.06) 1px, transparent 1px),
+        #edf2f4;
+      background-size: 42px 42px;
+    }
+
+    #routeSvg {
+      display: block;
+      width: 100%;
+      height: 380px;
+    }
+
+    .empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .stops {
+      display: grid;
+      gap: 10px;
+      padding: 16px 18px 18px;
+    }
+
+    .stop {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .stop strong {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    .stop small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .price {
+      color: var(--amber);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .stop-actions {
+      display: grid;
+      justify-items: end;
+      gap: 6px;
+    }
+
+    .stop-map-link {
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 0 18px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px rgba(23, 33, 43, 0.18);
+    }
+
+    .legend-dot.start {
+      background: var(--accent);
+    }
+
+    .legend-dot.finish,
+    .legend-dot.stop {
+      background: var(--amber);
+    }
+
+    .message {
+      margin-top: 14px;
+      min-height: 22px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .message.error {
+      color: #b42318;
+      font-weight: 700;
+    }
+
+    @media (max-width: 900px) {
+      .topbar,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .status-pill {
+        white-space: normal;
+      }
+
+      .layout {
+        display: grid;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .shell {
+        width: min(100% - 20px, 1180px);
+        padding-top: 18px;
+      }
+
+      .examples {
+        grid-template-columns: 1fr;
+      }
+
+      .map-head,
+      .stop {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <div>
+        <div class="brand">
+          <div class="mark" aria-hidden="true">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none">
+              <path d="M4 19V8.5C4 6.6 5.6 5 7.5 5h5C14.4 5 16 6.6 16 8.5V19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M7 9h6M7 13h6M16 11h1.5c1.4 0 2.5 1.1 2.5 2.5V17c0 1.1.9 2 2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h1>Fuel Route Planner</h1>
+        </div>
+        <p class="subtitle">Plan a US drive, estimate fuel cost, and surface suggested truck-stop fuel stops from your Django API.</p>
+      </div>
+      <div class="status-pill"><span class="dot"></span><span>Local API: /api/route-plan/</span></div>
+    </div>
+
+    <section class="layout" aria-label="Route planner">
+      <form class="panel" id="routeForm">
+        <div class="field">
+          <label for="start">Start</label>
+          <input id="start" name="start" value="Chicago, IL" autocomplete="address-level2" required>
+        </div>
+        <div class="field">
+          <label for="finish">Finish</label>
+          <input id="finish" name="finish" value="Denver, CO" autocomplete="address-level2" required>
+        </div>
+        <div class="actions">
+          <button class="primary" id="submitBtn" type="submit">Plan route</button>
+          <button class="icon-button" id="swapBtn" type="button" title="Swap start and finish" aria-label="Swap start and finish">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M7 7h11l-3-3M17 17H6l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+        <div class="examples" aria-label="Example routes">
+          <button class="example" type="button" data-start="Chicago, IL" data-finish="Denver, CO">Chicago, IL<br>to Denver, CO</button>
+          <button class="example" type="button" data-start="New York, NY" data-finish="Boston, MA">New York, NY<br>to Boston, MA</button>
+          <button class="example" type="button" data-start="Los Angeles, CA" data-finish="Las Vegas, NV">Los Angeles, CA<br>to Las Vegas, NV</button>
+          <button class="example" type="button" data-start="Dallas, TX" data-finish="Houston, TX">Dallas, TX<br>to Houston, TX</button>
+        </div>
+        <p class="message" id="message">Choose a route and submit it.</p>
+      </form>
+
+      <section class="map-panel">
+        <div class="map-head">
+          <h2 class="map-title" id="routeTitle">No route loaded</h2>
+          <a class="map-link" id="mapLink" href="#" target="_blank" rel="noreferrer" hidden>Open in OSM</a>
+        </div>
+        <div class="map-wrap">
+          <svg id="routeSvg" viewBox="0 0 800 380" role="img" aria-label="Route preview"></svg>
+          <div class="empty" id="emptyState">Route geometry will appear here after the API responds.</div>
+        </div>
+        <div class="metrics" id="metrics" aria-live="polite">
+          <div class="metric"><span>Distance</span><strong>-</strong></div>
+          <div class="metric"><span>Duration</span><strong>-</strong></div>
+          <div class="metric"><span>Fuel Cost</span><strong>-</strong></div>
+        </div>
+        <div class="legend" aria-label="Map legend">
+          <span class="legend-item"><span class="legend-dot start"></span>Start</span>
+          <span class="legend-item"><span class="legend-dot finish"></span>Finish</span>
+          <span class="legend-item"><span class="legend-dot stop"></span>Fuel stop</span>
+        </div>
+        <div class="stops" id="stops"></div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const form = document.querySelector("#routeForm");
+    const startInput = document.querySelector("#start");
+    const finishInput = document.querySelector("#finish");
+    const submitBtn = document.querySelector("#submitBtn");
+    const swapBtn = document.querySelector("#swapBtn");
+    const message = document.querySelector("#message");
+    const metrics = document.querySelector("#metrics");
+    const routeSvg = document.querySelector("#routeSvg");
+    const emptyState = document.querySelector("#emptyState");
+    const routeTitle = document.querySelector("#routeTitle");
+    const mapLink = document.querySelector("#mapLink");
+    const stops = document.querySelector("#stops");
+
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    function setMessage(text, isError = false) {
+      message.textContent = text;
+      message.classList.toggle("error", isError);
+    }
+
+    function formatMiles(value) {
+      return `${Number(value).toLocaleString(undefined, { maximumFractionDigits: 0 })} mi`;
+    }
+
+    function formatHours(minutes) {
+      const total = Math.round(Number(minutes));
+      const hours = Math.floor(total / 60);
+      const mins = total % 60;
+      return hours ? `${hours}h ${mins}m` : `${mins}m`;
+    }
+
+    function formatMoney(value) {
+      return Number(value).toLocaleString(undefined, { style: "currency", currency: "USD" });
+    }
+
+    function renderMetrics(data) {
+      metrics.innerHTML = `
+        <div class="metric"><span>Distance</span><strong>${formatMiles(data.route.distance_miles)}</strong></div>
+        <div class="metric"><span>Duration</span><strong>${formatHours(data.route.duration_minutes)}</strong></div>
+        <div class="metric"><span>Fuel Cost</span><strong>${formatMoney(data.fuel.estimated_total_cost)}</strong></div>
+      `;
+    }
+
+    function createProjection(coordinates) {
+      const points = coordinates.map(([lon, lat]) => ({ lon, lat }));
+      const lons = points.map((point) => point.lon);
+      const lats = points.map((point) => point.lat);
+      const minLon = Math.min(...lons);
+      const maxLon = Math.max(...lons);
+      const minLat = Math.min(...lats);
+      const maxLat = Math.max(...lats);
+      const width = 800;
+      const height = 380;
+      const pad = 42;
+      const lonRange = Math.max(maxLon - minLon, 0.01);
+      const latRange = Math.max(maxLat - minLat, 0.01);
+      const scale = Math.min((width - pad * 2) / lonRange, (height - pad * 2) / latRange);
+      const xOffset = (width - lonRange * scale) / 2;
+      const yOffset = (height - latRange * scale) / 2;
+
+      return {
+        point(lon, lat) {
+          return {
+            x: xOffset + (lon - minLon) * scale,
+            y: height - (yOffset + (lat - minLat) * scale),
+          };
+        },
+        points: points.map((point) => ({
+          x: xOffset + (point.lon - minLon) * scale,
+          y: height - (yOffset + (point.lat - minLat) * scale),
+        })),
+      };
+    }
+
+    function addSvg(tag, attrs) {
+      const element = document.createElementNS(svgNS, tag);
+      Object.entries(attrs).forEach(([key, value]) => element.setAttribute(key, value));
+      routeSvg.appendChild(element);
+      return element;
+    }
+
+    function addStopMarker(stop, index, projection) {
+      if (!stop.coordinate) {
+        return;
+      }
+
+      const point = projection.point(stop.coordinate.lon, stop.coordinate.lat);
+      const group = addSvg("g", {
+        transform: `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`,
+        "aria-label": `Fuel stop ${index + 1}: ${stop.name}`,
+      });
+      const title = document.createElementNS(svgNS, "title");
+      title.textContent = `${index + 1}. ${stop.name} - $${Number(stop.price_per_gallon).toFixed(3)}/gal`;
+      group.appendChild(title);
+
+      const pin = document.createElementNS(svgNS, "path");
+      pin.setAttribute("d", "M0 -24c-9 0-16 7-16 16 0 12 16 28 16 28S16 4 16-8c0-9-7-16-16-16z");
+      pin.setAttribute("fill", "#bb6b00");
+      pin.setAttribute("stroke", "#fff");
+      pin.setAttribute("stroke-width", "4");
+      pin.setAttribute("stroke-linejoin", "round");
+      group.appendChild(pin);
+
+      const labelCircle = document.createElementNS(svgNS, "circle");
+      labelCircle.setAttribute("cx", "0");
+      labelCircle.setAttribute("cy", "-8");
+      labelCircle.setAttribute("r", "9");
+      labelCircle.setAttribute("fill", "#fff");
+      group.appendChild(labelCircle);
+
+      const label = document.createElementNS(svgNS, "text");
+      label.setAttribute("x", "0");
+      label.setAttribute("y", "-4.5");
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("font-size", "10");
+      label.setAttribute("font-weight", "900");
+      label.setAttribute("fill", "#17212b");
+      label.textContent = String(index + 1);
+      group.appendChild(label);
+    }
+
+    function renderRoute(data) {
+      const coordinates = data.route.geometry.coordinates || [];
+      routeSvg.innerHTML = "";
+      if (!coordinates.length) {
+        emptyState.hidden = false;
+        return;
+      }
+
+      const projection = createProjection(coordinates);
+      const points = projection.points;
+      const path = points.map((point, index) => `${index ? "L" : "M"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
+
+      addSvg("path", {
+        d: path,
+        fill: "none",
+        stroke: "#ffffff",
+        "stroke-width": "14",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round"
+      });
+      addSvg("path", {
+        d: path,
+        fill: "none",
+        stroke: "#2667a7",
+        "stroke-width": "7",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round"
+      });
+
+      const first = points[0];
+      const last = points[points.length - 1];
+      addSvg("circle", { cx: first.x, cy: first.y, r: "10", fill: "#0f766e", stroke: "#fff", "stroke-width": "4" });
+      addSvg("circle", { cx: last.x, cy: last.y, r: "10", fill: "#bb6b00", stroke: "#fff", "stroke-width": "4" });
+      data.fuel_stops.forEach((stop, index) => addStopMarker(stop, index, projection));
+      emptyState.hidden = true;
+    }
+
+    function renderStops(data) {
+      if (!data.fuel_stops.length) {
+        stops.innerHTML = `<div class="stop"><div><strong>No fuel stop required</strong><small>This route is inside the ${data.vehicle.range_miles} mile vehicle range.</small></div><div class="price">${data.fuel.estimated_gallons} gal</div></div>`;
+        return;
+      }
+
+      stops.innerHTML = data.fuel_stops.map((stop, index) => `
+        <article class="stop">
+          <div>
+            <strong>${index + 1}. ${stop.name}</strong>
+            <small>${stop.address}, ${stop.city}, ${stop.state}</small>
+          </div>
+          <div class="stop-actions">
+            <div class="price">$${Number(stop.price_per_gallon).toFixed(3)}/gal</div>
+            ${stop.map_url ? `<a class="stop-map-link" href="${stop.map_url}" target="_blank" rel="noreferrer">Open stop in OSM</a>` : ""}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    async function planRoute(start, finish) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Planning...";
+      setMessage("Calling the Django API and building the route preview.");
+
+      try {
+        const response = await fetch("/api/route-plan/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ start, finish })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "The API could not plan this route.");
+        }
+
+        routeTitle.textContent = `${data.input.start} to ${data.input.finish}`;
+        mapLink.href = data.route.map_url;
+        mapLink.hidden = false;
+        renderMetrics(data);
+        renderRoute(data);
+        renderStops(data);
+        setMessage(`Estimated ${data.fuel.estimated_gallons} gallons at about $${data.fuel.average_price_per_gallon}/gal.`);
+      } catch (error) {
+        setMessage(error.message, true);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Plan route";
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      planRoute(startInput.value.trim(), finishInput.value.trim());
+    });
+
+    swapBtn.addEventListener("click", () => {
+      const start = startInput.value;
+      startInput.value = finishInput.value;
+      finishInput.value = start;
+    });
+
+    document.querySelectorAll(".example").forEach((button) => {
+      button.addEventListener("click", () => {
+        startInput.value = button.dataset.start;
+        finishInput.value = button.dataset.finish;
+        planRoute(startInput.value, finishInput.value);
+      });
+    });
+  </script>
+</body>
+</html>
